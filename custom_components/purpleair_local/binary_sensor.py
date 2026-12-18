@@ -1,9 +1,11 @@
 """Binary-sensor entities for PurpleAir Local.
 
-Two entities per configured sensor:
+Up to three entities per configured sensor:
 
   - **Online** — `connectivity` device class. Reflects whether the
     coordinator's most recent poll succeeded. Always created.
+  - **Live online** — the same for the `?live=true` feed. Only created
+    when live entities are enabled.
   - **Channel disagreement** — `problem` device class. Only created
     for dual-laser units; flips on when the A and B PM2.5 ATM
     readings drift apart by *both* the absolute and relative
@@ -35,7 +37,7 @@ from .const import (
     DEFAULT_CHANNEL_DISAGREEMENT_MIN_PCT,
     DOMAIN,
 )
-from .coordinator import PurpleAirCoordinator
+from .coordinator import PurpleAirCoordinator, PurpleAirRuntime
 from .entity import PurpleAirEntity
 from .models import channels_disagree
 
@@ -59,6 +61,24 @@ class _OnlineBinarySensor(PurpleAirEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return self.coordinator.last_update_success
+
+
+class _LiveOnlineBinarySensor(_OnlineBinarySensor):
+    """Health of the `?live=true` feed, apart from the averaged one.
+
+    Stays `on` while the coordinator rides out the sensor's block
+    window on a cached reading: that window is normal, and `off` there
+    would page the user every cycle. `Last live fetch` gives the strict
+    view. Only exists while live entities are enabled, so a missing
+    entity, not `off`, means live polling is switched off.
+    """
+
+    def __init__(self, coordinator: PurpleAirCoordinator) -> None:
+        super().__init__(coordinator)
+        # Not the `_live` id suffix the measurement twins use: this is
+        # not a twin of `online`, which never rides out a failure.
+        self._attr_unique_id = f"{self._sensor_id}_diag_live_online"
+        self._attr_name = "Live online"
 
 
 class _ChannelDisagreementBinarySensor(PurpleAirEntity, BinarySensorEntity):
@@ -103,8 +123,11 @@ async def async_setup_entry(
     # canonical series (a live-endpoint hiccup shouldn't read as the
     # device being down), and channel disagreement is a slow-drift
     # judgement that raw single samples would only add noise to.
-    coordinator: PurpleAirCoordinator = hass.data[DOMAIN][entry.entry_id].averaged
+    runtime: PurpleAirRuntime = hass.data[DOMAIN][entry.entry_id]
+    coordinator = runtime.averaged
     entities: list[BinarySensorEntity] = [_OnlineBinarySensor(coordinator)]
+    if runtime.live is not None:
+        entities.append(_LiveOnlineBinarySensor(runtime.live))
 
     if coordinator.data.is_dual_channel:
         options = entry.options

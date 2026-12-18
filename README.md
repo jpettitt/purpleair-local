@@ -53,6 +53,9 @@ Per configured sensor:
   last reported timestamp. Free heap and firmware are disabled by
   default.
 - **Online** binary sensor — reflects the coordinator's last poll status.
+- **Live online** binary sensor and **Last live fetch** timestamp — only
+  with live entities enabled. See
+  [Alert on a live-feed outage](#alert-on-a-live-feed-outage).
 - **Channel disagreement** binary sensor — dual-laser only. Trips when
   both PurpleAir thresholds are crossed (default ≥5 µg/m³ AND ≥70 %),
   configurable in options.
@@ -136,6 +139,52 @@ automation:
       - action: fan.turn_off
         target:
           entity_id: fan.mvhr
+```
+
+### Alert on a live-feed outage
+
+**Online** follows the averaged feed only, so it cannot tell you that
+the live feed has failed. Two diagnostic entities do, and they exist
+only while live entities are enabled:
+
+- **Live online** (`binary_sensor.…_live_online`) — `on` while the live
+  feed works, `off` when it has failed.
+- **Last live fetch** (`sensor.…_last_live_fetch`) — when the sensor last
+  answered a live request. Disabled by default, because it changes on
+  every poll; enable it from the device page.
+
+| Situation | Live online | Last live fetch |
+| --- | --- | --- |
+| Live request answered, values changed or not | `on` | advances |
+| Request failed, last answer 60 s old or less (the last reading is served) | `on` | holds |
+| Request failed, last answer more than 60 s old | `off` | holds |
+| Sensor answered with an invalid response | `off` | holds |
+| No live request answered since startup | `off` | `unknown` |
+| Feed recovers | `on` | advances |
+| Live entities disabled in options | no entity | no entity |
+
+**Online** stays `on` through a live-only failure. A successful fetch
+shows that the sensor answered, not that its particle readings are
+correct.
+
+```yaml
+automation:
+  - alias: PurpleAir live feed alerts
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.outdoor_0119_live_online
+        to: "off"
+        for: "00:02:00"
+        id: failed
+      - platform: state
+        entity_id: binary_sensor.outdoor_0119_live_online
+        from: "off"
+        to: "on"
+        id: recovered
+    action:
+      - action: notify.mobile_app_your_phone
+        data:
+          message: "PurpleAir live feed {{ trigger.id }}"
 ```
 
 ## Install

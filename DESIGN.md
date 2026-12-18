@@ -321,6 +321,26 @@ So the integration treats the window as something to *survive*:
    those are persistent, not transient, and once one has failed an
    update the old reading is never served again.
 
+Riding out failures hides them from `last_update_success`, so the
+feed's health is exposed separately (issue #24), live only:
+
+- `Live online` is the live coordinator's `last_update_success`. It
+  stays `on` through the grace period on purpose: the block window is
+  normal, and `off` there would alert on every cycle.
+- `Last live fetch` is the time of the last real reading, the same
+  clock the grace period runs on. It does not advance on a cached
+  reading, so it is the strict view. It stays available during an
+  outage, when it is most useful, and is disabled by default because
+  it changes on every poll.
+- A live coordinator seeded from the averaged reading at setup has no
+  fetch of its own: `Live online` is `off` and the timestamp `unknown`.
+- With live disabled the entities do not exist. Absence, not `off`, is
+  how deliberate disablement reads.
+
+There is no averaged twin of the timestamp. The averaged coordinator
+never serves a cached reading, so `Online` already changes on the
+first failed fetch.
+
 Neither is a workaround for a bug on our side — the delay is the
 sensor's own blocking upload. What we control is not amplifying it and
 not reporting it to the user as an outage. The real fix, where a user

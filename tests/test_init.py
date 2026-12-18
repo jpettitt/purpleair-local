@@ -12,14 +12,17 @@ in test_sensor.py.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     CONF_HOST,
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -205,3 +208,130 @@ async def test_online_reads_off_not_unavailable_when_a_poll_fails(
         await hass.async_block_till_done()
 
     assert hass.states.get(online).state == STATE_OFF
+
+
+# ---------------------------------------------------------------------------
+# Live-feed health (issue #24)
+# ---------------------------------------------------------------------------
+
+_START = datetime(2026, 1, 1, tzinfo=UTC)
+_LIVE_ONLINE = "_diag_live_online"
+_LAST_LIVE_FETCH = "_diag_live_last_fetch"
+
+
+def _enable_last_live_fetch(hass, entry, payload) -> None:
+    """Register the timestamp up front; it is disabled on first creation."""
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{payload['SensorId']}{_LAST_LIVE_FETCH}",
+        config_entry=entry,
+    )
+
+
+async def _refresh_live(hass, entry) -> None:
+    await hass.data[DOMAIN][entry.entry_id].live.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def test_live_health_entities_absent_when_live_is_disabled(
+    hass, indoor_payload
+):
+    """Absence, not `off`, is how deliberate disablement reads."""
+    entry = _entry(hass, indoor_payload)
+
+    with _patch_client(payload=indoor_payload):
+        assert await _setup(hass, entry) is True
+
+    registry = er.async_get(hass)
+    unique_ids = {
+        e.unique_id
+        for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+    }
+    assert not {u for u in unique_ids if "_diag_live_" in u}
+
+
+async def test_last_live_fetch_is_disabled_by_default(hass, indoor_payload):
+    entry = _entry(hass, indoor_payload, options={CONF_LIVE_ENTITIES: True})
+
+    with _patch_client(payload=indoor_payload):
+        assert await _setup(hass, entry) is True
+
+    registry = er.async_get(hass)
+    (timestamp,) = [
+        e
+        for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if e.unique_id.endswith(_LAST_LIVE_FETCH)
+    ]
+    assert timestamp.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert len(_entity_ids(hass, entry, _LIVE_ONLINE)) == 1
+
+
+async def test_live_health_when_the_first_live_poll_fails(
+    hass, indoor_payload
+):
+    """The averaged reading seeded into the live coordinator is not a fetch."""
+    entry = _entry(hass, indoor_payload, options={CONF_LIVE_ENTITIES: True})
+    _enable_last_live_fetch(hass, entry, indoor_payload)
+
+    with _patch_client(
+        side_effect=[indoor_payload, PurpleAirTimeoutError("live timed out")]
+    ):
+        assert await _setup(hass, entry) is True
+
+    (live_online,) = _entity_ids(hass, entry, _LIVE_ONLINE)
+    (last_fetch,) = _entity_ids(hass, entry, _LAST_LIVE_FETCH)
+    (online,) = _entity_ids(hass, entry, "_diag_online")
+    assert hass.states.get(live_online).state == STATE_OFF
+    assert hass.states.get(last_fetch).state == STATE_UNKNOWN
+    assert hass.states.get(online).state == STATE_ON
+
+
+async def test_live_health_through_an_outage_and_recovery(
+    hass, freezer: FrozenDateTimeFactory, indoor_payload
+):
+    freezer.move_to(_START)
+    entry = _entry(hass, indoor_payload, options={CONF_LIVE_ENTITIES: True})
+    _enable_last_live_fetch(hass, entry, indoor_payload)
+    blocked = PurpleAirTimeoutError("blocked")
+
+    with _patch_client(
+        side_effect=[
+            indoor_payload,  # averaged, setup
+            indoor_payload,  # live, setup
+            indoor_payload,  # live, unchanged values
+            blocked,  # live, inside grace
+            blocked,  # live, past grace
+            indoor_payload,  # live, recovery
+        ]
+    ):
+        assert await _setup(hass, entry) is True
+        (live_online,) = _entity_ids(hass, entry, _LIVE_ONLINE)
+        (last_fetch,) = _entity_ids(hass, entry, _LAST_LIVE_FETCH)
+        (online,) = _entity_ids(hass, entry, "_diag_online")
+
+        def observed() -> tuple[str, datetime]:
+            return (
+                hass.states.get(live_online).state,
+                datetime.fromisoformat(hass.states.get(last_fetch).state),
+            )
+
+        assert observed() == (STATE_ON, _START)
+
+        freezer.move_to(_START + timedelta(seconds=15))
+        await _refresh_live(hass, entry)
+        unchanged_at = _START + timedelta(seconds=15)
+        assert observed() == (STATE_ON, unchanged_at)
+
+        freezer.move_to(_START + timedelta(seconds=45))
+        await _refresh_live(hass, entry)
+        assert observed() == (STATE_ON, unchanged_at)
+
+        freezer.move_to(_START + timedelta(seconds=90))
+        await _refresh_live(hass, entry)
+        assert observed() == (STATE_OFF, unchanged_at)
+        assert hass.states.get(online).state == STATE_ON
+
+        freezer.move_to(_START + timedelta(seconds=105))
+        await _refresh_live(hass, entry)
+        assert observed() == (STATE_ON, _START + timedelta(seconds=105))
