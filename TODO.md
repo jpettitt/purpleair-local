@@ -172,6 +172,8 @@ landable on its own.
   place — ~80 % high in smoke, exact in clean air. 28 new tests pin the
   equivalence to the published CF=1 two-piece form. See "Why the
   extended correction takes ATM" in DESIGN.md._
+- Shipped as `v0.3.0b1` → `v0.3.0b2` → `v0.3.0b3` → **`v0.3.0`**
+  (2026-12-18).
 
 ## Before releasing v0.3.0 final
 
@@ -179,6 +181,8 @@ landable on its own.
   [README.md](README.md) once v0.3.0 ships as a normal release — it
   points users at HACS _Show beta versions_, which is wrong the moment
   the stable tag exists.
+  _Done on `release/v0.3.0`: callout removed; the minimum Home
+  Assistant version it stated moved to "Install"._
 
 ## Still open
 
