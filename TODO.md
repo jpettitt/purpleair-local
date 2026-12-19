@@ -201,6 +201,14 @@ landable on its own.
   conflict; asked on the PurpleAir forum in October 2026. If ATM is
   confirmed, add ATM variants as new options rather than switching in
   place. See "AQI correction formulas" in DESIGN.md.
+- **Live-feed health diagnostics**
+  ([#24](https://github.com/jpettitt/purpleair-local/issues/24)).
+  _Done on `issue-24-live-health`: `Live online` binary sensor and
+  `Last live fetch` timestamp (disabled by default), created only with
+  live entities enabled. 7 new tests cover failed startup, unchanged
+  readings, cached readings, outage, recovery and live disabled. A
+  notification blueprint was not added; README has an example
+  automation. See "The PA-II live block window" in DESIGN.md._
 - **Surface upload health as a diagnostic entity** — an
   `uploads_failing` binary sensor, or the `httpsends` minus
   `httpsuccess` delta. That single number explains live-endpoint

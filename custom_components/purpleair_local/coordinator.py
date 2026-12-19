@@ -129,6 +129,17 @@ class PurpleAirCoordinator(DataUpdateCoordinator[SensorReading]):
         self.last_raw_payload = payload
         return reading
 
+    @property
+    def last_reading_at(self) -> datetime | None:
+        """When the sensor last answered with a valid reading (UTC).
+
+        Does not advance while a cached reading is served, which
+        `last_update_success` and HA's `last_reported` cannot show.
+        None until the first one: a live coordinator seeded from the
+        averaged reading at setup has data but no fetch of its own.
+        """
+        return self._last_reading_at
+
     def _within_grace(self) -> bool:
         """Whether a transient failure may serve the previous reading.
 

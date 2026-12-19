@@ -325,3 +325,54 @@ async def test_sensor_id_mismatch_fails_the_update(
     assert coord.last_update_success is False
     assert coord.data.sensor_id == indoor_payload["SensorId"]
     assert coord.last_raw_payload is indoor_payload
+
+
+async def test_last_reading_at_is_none_before_any_reading(hass):
+    client = _fake_client()
+    client.get_reading.side_effect = PurpleAirTimeoutError("down")
+    coord = PurpleAirCoordinator(hass, client, scan_interval_s=15, live=True)
+    await coord.async_refresh()
+
+    assert coord.last_reading_at is None
+
+
+async def test_last_reading_at_advances_on_an_unchanged_reading(
+    hass, clock, indoor_payload
+):
+    """Identical particle values are still a successful fetch."""
+    client = _fake_client()
+    client.get_reading.return_value = indoor_payload
+    coord = PurpleAirCoordinator(hass, client, scan_interval_s=15, live=True)
+    await coord.async_refresh()
+    assert coord.last_reading_at == _START
+
+    clock.move_to(_START + timedelta(seconds=15))
+    await coord.async_refresh()
+
+    assert coord.last_reading_at == _START + timedelta(seconds=15)
+
+
+async def test_last_reading_at_holds_while_a_cached_reading_is_served(
+    hass, clock, indoor_payload
+):
+    """The update "succeeds" during grace; the fetch did not."""
+    client = _fake_client()
+    client.get_reading.return_value = indoor_payload
+    coord = PurpleAirCoordinator(hass, client, scan_interval_s=15, live=True)
+    await coord.async_refresh()
+
+    client.get_reading.side_effect = PurpleAirTimeoutError("blocked")
+    clock.move_to(_START + timedelta(seconds=30))
+    await coord.async_refresh()
+    assert coord.last_update_success is True
+    assert coord.last_reading_at == _START
+
+    clock.move_to(_START + timedelta(seconds=90))
+    await coord.async_refresh()
+    assert coord.last_update_success is False
+    assert coord.last_reading_at == _START
+
+    client.get_reading.side_effect = None
+    clock.move_to(_START + timedelta(seconds=105))
+    await coord.async_refresh()
+    assert coord.last_reading_at == _START + timedelta(seconds=105)

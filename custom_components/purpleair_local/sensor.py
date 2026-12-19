@@ -624,6 +624,31 @@ class _LastSeenEntity(PurpleAirEntity, SensorEntity):
         return self.coordinator.data.device_time
 
 
+class _LastLiveFetchEntity(PurpleAirEntity, SensorEntity):
+    """When the `?live=true` endpoint last returned a real reading (UTC)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Changes on every live poll (15 s by default): a recorder row each
+    # time is a cost only users who alert on it should pay.
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: PurpleAirCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{self._sensor_id}_diag_live_last_fetch"
+        self._attr_name = "Last live fetch"
+
+    @property
+    def available(self) -> bool:
+        # The value matters most during an outage, when the coordinator
+        # reports failure and would make this `unavailable`.
+        return True
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.last_reading_at
+
+
 # ---------------------------------------------------------------------------
 # Naming helper
 # ---------------------------------------------------------------------------
@@ -833,4 +858,7 @@ async def async_setup_entry(
     entities = build_entities(runtime.averaged, options)
     if runtime.live is not None:
         entities += build_entities(runtime.live, options)
+        # Outside build_entities: it describes the feed, not a reading,
+        # so it is not one of the `_live` measurement twins built there.
+        entities.append(_LastLiveFetchEntity(runtime.live))
     async_add_entities(entities)
