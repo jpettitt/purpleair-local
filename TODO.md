@@ -184,6 +184,14 @@ landable on its own.
   _Done on `release/v0.3.0`: callout removed; the minimum Home
   Assistant version it stated moved to "Install"._
 
+## Before releasing v0.4.0 final
+
+- Remove the beta callout at the top of "What it provides" in
+  [README.md](README.md).
+- Check if a `to: "off"` state trigger fires when `Live online` starts
+  as `off` at Home Assistant startup, and document the result in
+  "Alert on a live-feed outage".
+
 ## Still open
 
 - **Design follow-ups from the October 2026 review**, each needing a
@@ -209,6 +217,7 @@ landable on its own.
   readings, cached readings, outage, recovery and live disabled. A
   notification blueprint was not added; README has an example
   automation. See "The PA-II live block window" in DESIGN.md._
+  _In beta as `v0.4.0b1` (2026-12-18)._
 - **Surface upload health as a diagnostic entity** — an
   `uploads_failing` binary sensor, or the `httpsends` minus
   `httpsuccess` delta. That single number explains live-endpoint

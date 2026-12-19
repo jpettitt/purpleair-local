@@ -26,6 +26,12 @@ the implementation.
 
 ## What it provides
 
+> **v0.4.0 is in beta.** The **Live online** and **Last live fetch**
+> entities ship in v0.4.0; `v0.3.0` is the stable release. To try them,
+> turn on *Show beta versions* in HACS (⋮ on the PurpleAir Local entry →
+> Redownload → toggle it), pick a `0.4.0bN` release, and restart Home
+> Assistant.
+
 Per configured sensor:
 
 - **PM1.0 / PM2.5 / PM10 mass concentration** (µg/m³, ATM density) —
