@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.13"]
+        python-version: ["3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,6 +34,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements_test.txt
+
+      # The plugin pins homeassistant and pip picks the newest plugin
+      # the Python version allows, so an old Python silently tests an
+      # old HA. Print what was installed beside the result.
+      - name: Show tested versions
+        run: pip list | grep -i -E "^(homeassistant|pytest-homeassistant-custom-component) "
 
       - name: Run pytest
         run: pytest -v
