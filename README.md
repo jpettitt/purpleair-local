@@ -376,7 +376,7 @@ MIT.
 [releases-shield]: https://img.shields.io/github/v/release/jpettitt/purpleair-local?style=for-the-badge
 [releases]: https://github.com/jpettitt/purpleair-local/releases
 [license-shield]: https://img.shields.io/github/license/jpettitt/purpleair-local?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/maintenance/yes/2026?style=for-the-badge
+[maintenance-shield]: https://img.shields.io/maintenance/yes/2027?style=for-the-badge
 [validate-shield]: https://img.shields.io/github/actions/workflow/status/jpettitt/purpleair-local/validate.yml?label=Validate&style=for-the-badge
 [validate]: https://github.com/jpettitt/purpleair-local/actions/workflows/validate.yml
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/jpettitt/purpleair-local/test.yml?label=Tests&style=for-the-badge
