@@ -26,12 +26,6 @@ the implementation.
 
 ## What it provides
 
-> **v0.4.0 is in beta.** The **Live online** and **Last live fetch**
-> entities ship in v0.4.0; `v0.3.0` is the stable release. To try them,
-> turn on *Show beta versions* in HACS (⋮ on the PurpleAir Local entry →
-> Redownload → toggle it), pick a `0.4.0bN` release, and restart Home
-> Assistant.
-
 Per configured sensor:
 
 - **PM1.0 / PM2.5 / PM10 mass concentration** (µg/m³, ATM density) —
@@ -182,16 +176,29 @@ automation:
         to: "off"
         for: "00:02:00"
         id: failed
+      - platform: homeassistant
+        event: start
+        id: failed at startup
       - platform: state
         entity_id: binary_sensor.outdoor_0119_live_online
         from: "off"
         to: "on"
         id: recovered
+    condition:
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'failed at startup'
+             or is_state('binary_sensor.outdoor_0119_live_online', 'off') }}
     action:
       - action: notify.mobile_app_your_phone
         data:
           message: "PurpleAir live feed {{ trigger.id }}"
 ```
+
+If the live feed has failed already when Home Assistant starts, **Live
+online** starts as `off`. There is no state change, so the `to: "off"`
+trigger does not fire. The `homeassistant` start trigger and the
+condition give the alert in that case.
 
 ## Install
 
