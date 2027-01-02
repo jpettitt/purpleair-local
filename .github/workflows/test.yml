@@ -34,6 +34,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements_test.txt
+          # HA pins its dependencies in a constraints file, not in its
+          # package metadata, so the install above takes the newest of
+          # each, and one new release can break the plugin's fixtures
+          # (habluetooth 10 did). Install again with HA's own pins.
+          pip install -r requirements_test.txt -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
 
       # The plugin pins homeassistant and pip picks the newest plugin
       # the Python version allows, so an old Python silently tests an
