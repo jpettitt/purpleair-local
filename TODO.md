@@ -188,9 +188,15 @@ landable on its own.
 
 - Remove the beta callout at the top of "What it provides" in
   [README.md](README.md).
+  _Done on `release/v0.4.0`._
 - Check if a `to: "off"` state trigger fires when `Live online` starts
   as `off` at Home Assistant startup, and document the result in
   "Alert on a live-feed outage".
+  _Done on `release/v0.4.0`: it does not fire. The README example now
+  has a `homeassistant` start trigger with a state condition. Tested in
+  the Docker testbed on Home Assistant 2026.12.2: two starts with a
+  failed feed gave one alert each, a start with a working feed gave
+  none, and an outage after startup gave one._
 
 ## Still open
 
@@ -217,7 +223,7 @@ landable on its own.
   readings, cached readings, outage, recovery and live disabled. A
   notification blueprint was not added; README has an example
   automation. See "The PA-II live block window" in DESIGN.md._
-  _In beta as `v0.4.0b1` (2026-12-18)._
+  _Shipped as `v0.4.0b1` → **`v0.4.0`** (January 2027)._
 - **Surface upload health as a diagnostic entity** — an
   `uploads_failing` binary sensor, or the `httpsends` minus
   `httpsuccess` delta. That single number explains live-endpoint
