@@ -114,9 +114,9 @@ custom_components/purpleair_local/
 ├── config_flow.py         # user step + options flow
 ├── const.py               # DOMAIN, defaults, field constants
 ├── coordinator.py         # DataUpdateCoordinator subclass, one per sensor
-├── api.py                 # thin httpx/aiohttp client around /json
+├── api.py                 # thin wrapper around purpleair_api.AsyncPurpleAirLocalAPI
 ├── models.py              # @dataclass for a parsed sensor reading
-├── aqi.py                 # EPA / EPA-extended / AQandU / LRAPA, pure funcs
+├── aqi.py                 # re-exports 2024 EPA / extended / AQandU / LRAPA from purpleair_api.PurpleAirAQI
 ├── sensor.py              # SensorEntity definitions
 ├── binary_sensor.py       # channel-disagreement, sensor-online
 ├── diagnostics.py         # redacted dump for bug reports
